@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>44saljojuk</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,500;0,700;0,900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            text-align: center;
+            background-color: #0a0a0a;
+            position: relative;
+        }
+
+        /* 44 Kısmındaki Lacivertin Tonlarıyla Canlı ve Hareketli Arka Plan */
+        #bg-gradient {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            background: linear-gradient(-45deg, #000428, #004e92, #1c2541, #0b132b, #14213d);
+            background-size: 400% 400%;
+            animation: gradientBG 8s ease infinite;
+            transition: opacity 1.2s ease-in-out;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Fotoğraf Konteyneri */
+        #bg-slider {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -4;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+        }
+
+        /* Kesintisiz Fotoğraf Geçişleri */
+        .slide {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transform: scale(1.02);
+            transition: opacity 1.2s ease-in-out, transform 4s ease-in-out;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        /* Yumuşak Karartma Katmanı */
+        #bg-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -3;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.35), rgba(0,0,0,0.75));
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+        }
+
+        /* Sol Üst Ses Ayarlayıcı */
+        #volume-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 8px 15px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            opacity: 0; /* Başlangıçta gizli */
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        #volume-container.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #volume-icon {
+            font-size: 1.2rem;
+            text-shadow: 0 0 5px rgba(0, 229, 255, 0.5);
+        }
+
+        #volume-slider {
+            width: 80px;
+            cursor: pointer;
+            accent-color: #00e5ff;
+        }
+
+        /* 1. Aşama: 44 Ekranı */
+        #step1 {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        #number44 {
+            font-size: 6rem;
+            font-weight: 900;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        #clickText {
+            font-size: 1rem;
+            font-style: italic;
+            opacity: 0.8;
+            margin-top: -5px;
+        }
+
+        /* 2. Aşama: Harf Harf (n, i, d, a) Animasyonu */
+        #step2 {
+            font-size: 5.5rem;
+            font-weight: 900;
+            display: none;
+            text-transform: uppercase;
+            z-index: 10;
+            text-shadow: 0 0 20px rgba(255,255,255,0.6);
+        }
+
+        .letter-pop {
+            animation: letterAnim 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes letterAnim {
+            0% { opacity: 0; transform: translateY(30px) scale(0.5); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* 3. Aşama: Animasyonlu NİDA */
+        #step3 {
+            position: absolute;
+            font-size: 5.5rem;
+            font-weight: 900;
+            display: none;
+            top: 50%;
+            transform: translateY(-50%);
+            transition: top 1.5s cubic-bezier(0.77, 0, 0.175, 1), transform 1.5s cubic-bezier(0.77, 0, 0.175, 1), font-size 1.5s ease;
+            z-index: 10;
+            text-shadow: 0 0 30px rgba(255,255,255,0.4);
+        }
+
+        .shine-effect {
+            background: linear-gradient(90deg, #666 0%, #fff 50%, #666 100%);
+            background-size: 200% auto;
+            color: transparent;
+            -webkit-background-clip: text;
+            background-clip: text;
+            animation: shine 1.5s linear infinite;
+        }
+
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+
+        .move-top {
+            top: 8% !important;
+            font-size: 3rem !important;
+        }
+
+        /* 4. Aşama: Glassmorphism Menü */
+        #step4 {
+            position: absolute;
+            top: 18%;
+            width: 90%;
+            max-width: 420px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 1.5s ease, transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+
+        .top-text {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #e0e0e0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .menu-container {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            padding: 22px 18px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 229, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .timer-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .time-box {
+            background: rgba(0, 0, 0, 0.45);
+            border-radius: 14px;
+            padding: 12px 5px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .time-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #00e5ff;
+            text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+        }
+
+        .time-label {
+            font-size: 0.75rem;
+            color: #aaaaaa;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .bottom-text {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 1.3rem;
+            text-shadow: 0 0 15px rgba(255,255,255,0.4);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Özel Tıkla Butonu */
+        .msg-btn {
+            background: linear-gradient(135deg, #00e5ff, #0084ff);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 229, 255, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: 'Poppins', sans-serif;
+            margin-top: 5px;
+        }
+        .msg-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Gizli Mektup Pop-up Penceresi (Modal) */
+        #message-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        #message-modal.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: rgba(20, 20, 20, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.15);
+            width: 85%;
+            max-width: 360px;
+            padding: 40px 20px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            transform: scale(0.7);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #message-modal.open .modal-content {
+            transform: scale(1);
+        }
+        .modal-body {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #e0e0e0;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+        .close-btn {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="volume-container">
+        <span id="volume-icon">🔊</span>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.65">
+    </div>
+
+    <audio id="bgMusic" loop>
+        <source src="https://files.catbox.moe/ysd5oi.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="bg-gradient"></div>
+    <div id="bg-slider"></div>
+    <div id="bg-overlay"></div>
+
+    <div id="step1" onclick="startSequence()">
+        <div id="number44">44</div>
+        <div id="clickText">44 yazısına tıklada yaptıklarımı gör</div>
+    </div>
+
+    <div id="step2"></div>
+
+    <div id="step3">NİDA</div>
+
+    <div id="step4">
+        <div class="top-text">şu kadar süredir bir boktan ibaretsin:</div>
+        
+        <div class="menu-container">
+            <div class="timer-grid">
+                <div class="time-box"><div class="time-value" id="y-val">00</div><div class="time-label">Yıl</div></div>
+                <div class="time-box"><div class="time-value" id="m-val">00</div><div class="time-label">Ay</div></div>
+                <div class="time-box"><div class="time-value" id="d-val">00</div><div class="time-label">Gün</div></div>
+                <div class="time-box"><div class="time-value" id="h-val">00</div><div class="time-label">Saat</div></div>
+                <div class="time-box"><div class="time-value" id="mn-val">00</div><div class="time-label">Dk</div></div>
+                <div class="time-box"><div class="time-value" id="s-val">00</div><div class="time-label">Sn</div></div>
+            </div>
+            <div class="bottom-text">iyi ki doğdun boklu jojuk artık 13 yıllık bir boksun 🎉</div>
+            <button class="msg-btn" onclick="toggleModal(true)">Tıkla</button>
+        </div>
+    </div>
+
+    <div id="message-modal" onclick="toggleModal(false)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-body">
+                senden daha boklu birisini görmedim,iyiki doğdun nice yıllara güzel insanlar tanımaya devam etmek dileği ile cano 
+            </div>
+            <button class="close-btn" onclick="toggleModal(false)">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        let isStarted = false;
+
+        // Ses slider'ını dinle ve anlık olarak müziğin sesini değiştir
+        const music = document.getElementById('bgMusic');
+        const volumeSlider = document.getElementById('volume-slider');
+        const volumeIcon = document.getElementById('volume-icon');
+
+        volumeSlider.addEventListener('input', (e) => {
+            music.volume = e.target.value;
+            // Ses sıfırsa ikonu değiştir
+            if (music.volume == 0) {
+                volumeIcon.innerText = "🔇";
+            } else if (music.volume < 0.5) {
+                volumeIcon.innerText = "🔉";
+            } else {
+                volumeIcon.innerText = "🔊";
+            }
+        });
+
+        // Resim linkleri
+        const images = [
+            "https://i.hizliresim.com/f8l2002.png",
+            "https://i.hizliresim.com/trnuncr.png",
+            "https://i.hizliresim.com/s0nlpvg.png",
+            "https://i.hizliresim.com/hlg2tq6.png",
+            "https://i.hizliresim.com/iy3kr24.png",
+            "https://i.hizliresim.com/gypc20g.png",
+            "https://i.hizliresim.com/7t454ss.png"
+        ];
+        
+        let currentImageIndex = 0;
+        let slides = [];
+
+        window.onload = () => {
+            const slider = document.getElementById('bg-slider');
+            images.forEach((src) => {
+                let img = document.createElement('img');
+                img.className = 'slide';
+                img.referrerPolicy = "no-referrer"; 
+                
+                img.onload = () => {
+                    slider.appendChild(img);
+                    slides.push(img);
+                };
+                
+                img.onerror = () => {
+                    console.log("Resim yüklenemedi:", src);
+                };
+                
+                img.src = src;
+            });
+        };
+
+        function startBackgroundSlider() {
+            if (slides.length === 0) {
+                setTimeout(startBackgroundSlider, 100);
+                return;
+            }
+            
+            slides[currentImageIndex].classList.add('active');
+            
+            setInterval(() => {
+                if (slides.length === 0) return;
+                slides[currentImageIndex].classList.remove('active');
+                currentImageIndex = (currentImageIndex + 1) % slides.length;
+                slides[currentImageIndex].classList.add('active');
+            }, 3000); 
+        }
+
+        function startSequence() {
+            if (isStarted) return;
+            isStarted = true;
+
+            // Müzik 25. saniyeden başlasın ve ses seviyesi slider'dan (0.65) okunsun
+            music.currentTime = 25; 
+            music.volume = volumeSlider.value; 
+            music.play().catch(e => console.log("Müzik çalınamadı."));
+
+            // Ses kontrol panelini göster
+            document.getElementById('volume-container').classList.add('show');
+
+            const step1 = document.getElementById('step1');
+            const step2 = document.getElementById('step2');
+            const step3 = document.getElementById('step3');
+            const step4 = document.getElementById('step4');
+            const bgGradient = document.getElementById('bg-gradient');
+            const bgSlider = document.getElementById('bg-slider');
+            const bgOverlay = document.getElementById('bg-overlay');
+
+            step1.style.transform = 'translateY(-50px) scale(0.8)';
+            step1.style.opacity = '0';
+            bgGradient.style.opacity = '0'; 
+            
+            setTimeout(() => {
+                step1.style.display = 'none';
+                bgSlider.style.opacity = '1';
+                bgOverlay.style.opacity = '1';
+                
+                startBackgroundSlider();
+                fireConfetti();
+
+                const letters = ['n', 'i', 'd', 'a'];
+                step2.style.display = 'block';
+                
+                letters.forEach((letter, index) => {
+                    setTimeout(() => {
+                        step2.innerHTML = letter;
+                        step2.classList.remove('letter-pop');
+                        void step2.offsetWidth; 
+                        step2.classList.add('letter-pop');
+                    }, index * 800); 
+                });
+
+                setTimeout(() => {
+                    step2.style.display = 'none';
+                    step3.style.display = 'block';
+                    step3.classList.add('shine-effect'); 
+
+                    setTimeout(() => {
+                        step3.classList.add('move-top'); 
+
+                        setTimeout(() => {
+                            step4.style.display = 'flex';
+                            setTimeout(() => {
+                                step4.style.opacity = '1';
+                                step4.style.transform = 'translateY(0)';
+                            }, 50);
+                            startTimer(); 
+                        }, 1000); 
+
+                    }, 3000); 
+
+                }, letters.length * 800 + 400); 
+
+            }, 800); 
+        }
+
+        function fireConfetti() {
+            const defaults = { origin: { y: 0.7 }, zIndex: 100 };
+            confetti(Object.assign({}, defaults, {
+                particleCount: 110, angle: 60, spread: 65, origin: { x: 0 }
+            }));
+            confetti(Object.assign({}, defaults, {
+                particleCount: 110, angle: 120, spread: 65, origin: { x: 1 }
+            }));
+        }
+
+        function startTimer() {
+            const startDate = new Date(2013, 5, 20, 0, 0, 0); 
+
+            setInterval(() => {
+                const now = new Date();
+                
+                let years = now.getFullYear() - startDate.getFullYear();
+                let months = now.getMonth() - startDate.getMonth();
+                let days = now.getDate() - startDate.getDate();
+                let hours = now.getHours() - startDate.getHours();
+                let minutes = now.getMinutes() - startDate.getMinutes();
+                let seconds = now.getSeconds() - startDate.getSeconds();
+
+                if (seconds < 0) { minutes--; seconds += 60; }
+                if (minutes < 0) { hours--; minutes += 60; }
+                if (hours < 0) { days--; hours += 24; }
+                if (days < 0) {
+                    months--;
+                    const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+                    days += lastMonth.getDate();
+                }
+                if (months < 0) { years--; months += 12; }
+
+                document.getElementById('y-val').innerText = years;
+                document.getElementById('m-val').innerText = months;
+                document.getElementById('d-val').innerText = days;
+                document.getElementById('h-val').innerText = String(hours).padStart(2, '0');
+                document.getElementById('mn-val').innerText = String(minutes).padStart(2, '0');
+                document.getElementById('s-val').innerText = String(seconds).padStart(2, '0');
+            }, 1000);
+        }
+
+        function toggleModal(open) {
+            const modal = document.getElementById('message-modal');
+            if(open) {
+                modal.classList.add('open');
+            } else {
+                modal.classList.remove('open');
+            }
+        }
+    </script>
+</body>
+</html>
